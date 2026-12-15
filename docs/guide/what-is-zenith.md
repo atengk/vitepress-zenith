@@ -27,7 +27,7 @@ Zenith（天顶 / 禅意专注）通过深度扩展 VitePress 官方默认主题
 | **快速起步与交付** | 极速安装、开发调试、本地构建预览与自动化 GitHub Actions CI/CD | [快速上手指南](./getting-started.md) |
 | **包管理器跨页联动** | `pnpm` / `npm` / `yarn` / `bun` 状态持久化与跨标签广播 | [包管理器联动选项卡](./package-manager-tabs.md) |
 | **Twoslash 动态类型** | VS Code 级类型悬浮推导、编译期波浪线诊断与代码行聚焦 | [代码块与 Twoslash](./code-enhancements.md) |
-| **可视化与富媒体矩阵** | LaTeX (MathJax3)、Mermaid 矢量图、Markmap 思维导图与 Medium-zoom 灯箱 | [富媒体与可视化矩阵](./rich-media.md) |
+| **可视化与富媒体矩阵** | LaTeX (MathJax3)、Mermaid 矢量图、Markmap 思维导图与高清交互图片灯箱 | [富媒体与可视化矩阵](./rich-media.md) |
 | **沉浸式阅读 (Zen Mode)** | <kbd>Alt</kbd> + <kbd>Z</kbd> 双向展翼 1180px 画布，流光阅读进度条 | [沉浸式专注阅读](./zen-mode.md) |
 | **自动化侧边栏与检索** | 目录扫描自动提取 Frontmatter、Minisearch 中文分词与命令中心 | [自动化侧边栏与检索](./search-and-sidebar.md) |
 | **阅读指标与代码折叠** | 汉字词法切分字数统计、阅读耗时推导与超过 25 行代码半透明渐变折叠 | [阅读认知增强与代码折叠](./reading-experience.md) |

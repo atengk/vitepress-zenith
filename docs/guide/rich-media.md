@@ -5,7 +5,7 @@ order: 5
 
 # 富媒体与可视化矩阵 (Rich Media Matrix)
 
-VitePress Zenith 原生集成了 **LaTeX 数学公式**、**Mermaid 专业矢量图表（流程图、时序图、甘特图、Git分支图、状态机、类图、ER图、饼图、旅程图）**、**Markmap 交互思维导图** 与 **Medium-zoom 图片平滑缩放灯箱**，让专业技术文档与知识库获得顶级表现力。
+VitePress Zenith 原生集成了 **LaTeX 数学公式**、**Mermaid 专业矢量图表（流程图、时序图、甘特图、Git分支图、状态机、类图、ER图、饼图、旅程图）**、**Markmap 交互思维导图** 与 **自研高清交互图片灯箱**，让专业技术文档与知识库获得顶级表现力。
 
 ---
 
@@ -340,7 +340,7 @@ journey
 - LaTeX / MathJax 公式
 - Mermaid 流程与时序图
 - Markmap 动态思维导图
-- Medium-zoom 点击缩放灯箱
+- 自研高清交互图片灯箱
 ## 开发者体验 (DX)
 - Shiki Twoslash 动态类型悬浮
 - PackageManagerTabs 全站跨页联动
@@ -350,16 +350,16 @@ journey
 
 ---
 
-## 五、Medium-zoom 图片平滑缩放灯箱
+## 五、高清交互图片灯箱 (Image Lightbox)
 
-正文中的所有插图均自动集成 Medium 风格的平滑灯箱预览，点击插图即可进入聚焦大图模式，再次点击或滚动页面即可平滑复原：
+正文中的所有合格插图均自动接管至自研高清交互图片灯箱，悬停右上角显示原图分辨率与「高清查看」微标，点击即可进入全屏高清视图，支持 `1:1` 原始像素秒切、指针锚点滚轮无级缩放（`25% ~ 500%`）、拖拽平移、旋转、同页画廊切图、复制高清 PNG 与下载原图：
 
 <div style="text-align: center; margin: 24px 0;">
   <img src="/logo.svg" alt="VitePress Zenith 矢量徽标" style="max-width: 140px; margin: 0 auto; display: block;" />
-  <p style="font-size: 13px; color: var(--vp-c-text-2); margin-top: 8px;">点击上方插图体验平滑缩放与背景模糊灯箱</p>
+  <p style="font-size: 13px; color: var(--vp-c-text-2); margin-top: 8px;">点击上方插图体验高清交互灯箱（支持 1:1 切换、滚轮缩放与拖拽平移）</p>
 </div>
 
-若某些装饰性图标或小图不需要点击放大，只需在标签上添加 `class="no-zoom"` 即可自动排除。
+若某些装饰性图标或小图不需要点击放大，只需在标签上添加 `class="no-zoom"` 即可自动排除；小于 `40px` 或双边小于 `64px` 的微型徽章以及被 `<a>` 链接包裹的图片亦会自动过滤。
 
 ---
 

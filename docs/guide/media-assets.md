@@ -44,11 +44,11 @@ VitePress Zenith 底层深度融合了 Vite 的现代化静态资产流水线与
 
 <div style="text-align: center; margin: 20px 0;">
   <img src="/logo.svg" alt="Zenith 徽标矢量图" style="max-width: 140px; margin: 0 auto; display: block;" />
-  <p style="font-size: 13px; color: var(--vp-c-text-2); margin-top: 8px;">👆 点击上方图片体验 Medium Zoom 平滑全屏放大灯箱</p>
+  <p style="font-size: 13px; color: var(--vp-c-text-2); margin-top: 8px;">👆 点击上方图片体验自研高清交互图片灯箱</p>
 </div>
 
-> [!TIP] **正文插图平滑点击放大 (Medium Zoom)**
-> Zenith 默认开启了 `mediumZoom` 开关。正文中无论使用相对路径还是网络图，**点击图片均可平滑全屏居中放大**，再次点击或按下 <kbd>ESC</kbd> 即可退出。若某些小图标不希望被放大，只需使用 HTML 标签并添加 `class="no-zoom"`。
+> [!TIP] **正文插图高清交互灯箱 (Interactive Image Lightbox)**
+> Zenith 默认开启了 `imageLightbox` 开关（同时向下兼容旧 `mediumZoom` 配置）。正文中无论使用相对路径还是网络图，**点击图片均可进入高清灯箱**，支持 1:1 原始像素切换（`0` 键或双击）、鼠标锚点滚轮无级缩放（25%~500%）、拖拽平移、90° 旋转、同页画廊左右切图、复制高清 PNG 及下载原图；按下 <kbd>ESC</kbd> 或点击空白处即可退出。若某些小图标不希望被放大，只需使用 HTML 标签并添加 `class="no-zoom"`（小于 40px 或双边小于 64px 的微图亦会自动排除）。
 
 ---
 

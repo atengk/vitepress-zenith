@@ -28,7 +28,7 @@ features:
     details: Seamless switching between npm, pnpm, yarn, and bun with persistent cross-tab synchronization across the entire site.
   - icon: 📐
     title: Rich Media & Visualizations
-    details: Native support for LaTeX math formulas, Mermaid architecture diagrams, Markmap interactive mindmaps, and Medium-zoom.
+    details: Native support for LaTeX math formulas, Mermaid architecture diagrams, Markmap interactive mindmaps, and an interactive HD image lightbox.
   - icon: 🔍
     title: Zero-Dependency Local Search
     details: Built-in Minisearch offline engine with dedicated English stemming and multi-language routing isolation.

@@ -29,7 +29,7 @@ Zenith bridges these gaps by deeply extending the official VitePress theme while
 | **Getting Started & CI/CD** | Lightning installation, local dev, production build, and automated GitHub Actions | [Quickstart Guide](../../guide/getting-started.md) |
 | **Package Manager Tabs** | Synchronized npm / pnpm / yarn / bun preference broadcasting across tabs | [Package Tabs](../../guide/package-manager-tabs.md) |
 | **Twoslash Dynamic Types** | VS Code hover types, wave line compiler diagnostics, and code line focus | [Code Enhancements](../../guide/code-enhancements.md) |
-| **Rich Media Matrix** | LaTeX MathJax3, Mermaid diagrams, Markmap mind maps, and Medium-zoom | [Rich Media](../../guide/rich-media.md) |
+| **Rich Media Matrix** | LaTeX MathJax3, Mermaid diagrams, Markmap mind maps, and interactive HD image lightbox | [Rich Media](../../guide/rich-media.md) |
 | **Immersive Zen Mode** | Alt+Z dual-sidebar expansion to 1180px reading canvas, glowing progress bar | [Zen Mode](../../guide/zen-mode.md) |
 | **Automated Sidebar & Search** | Frontmatter-based sidebar derivation, Minisearch tokenization, and command palette | [Search & Sidebar](../../guide/search-and-sidebar.md) |
 | **Reading Metrics & Folding** | Word count & read time heuristics, gradient code folding for blocks >25 lines | [Reading Metrics & Code Folding](../../guide/reading-experience.md) |

@@ -60,7 +60,7 @@
 | 📦 **全站联动包管理器选项卡** | 支持 `npm` / `pnpm` / `yarn` / `bun` 一键切换，全站跨页面状态实时无缝同步。 |
 | 🔗 **站内内链卡片即时悬浮预览** | 鼠标悬浮站内链接自动弹出上下文卡片摘要与首个标题，提供类似 Wikipedia / Notion 的沉浸式阅读流。 |
 | 📶 **PWA 渐进式离线应用与预缓存** | Service Worker 离线全站缓存，弱网/断网秒开，桌面安装横幅，外部流媒体离线优雅降级兜底。 |
-| 📐 **全能富媒体与架构可视化** | 原生支持 LaTeX 数学公式、Mermaid 架构流程图、Markmap 交互思维导图与 Medium-zoom 图片全屏灯箱。 |
+| 📐 **全能富媒体与架构可视化** | 原生支持 LaTeX 数学公式、Mermaid 架构流程图、Markmap 交互思维导图与自研高清交互图片灯箱。 |
 | 🎬 **自适应多媒体短代码组件** | 封装免 import 的 `<VpImage>`（深浅双模图自适应）、`<VpVideo>`（自适应 MP4）、`<VpBilibili>` 与 `<VpYouTube>`。 |
 | 🎛️ **可插拔功能开关矩阵 (`zenithConfig`)** | 在 `config.ts` 集中管控全站 16 项特性开闭，高干扰与无后端特性默认静默，页面 Frontmatter 绝对覆盖。 |
 | ⌨️ **全键盘极客导航与速查表** | 按 <kbd>?</kbd> 唤出全键盘速查浮层，支持 <kbd>J</kbd>/<kbd>K</kbd> 翻页、<kbd>T</kbd> 换肤、<kbd>Alt+Z</kbd> 专注模式纯键盘掌控。 |
@@ -177,7 +177,7 @@ const zenithConfig = {
   // 2. 旗舰体验特性（做成开关，默认开启，可一键关闭）
   commandPalette: true,     // 全局快捷命令中心浮层 (Ctrl+K / /)
   blog: true,               // 博客系统与导航入口
-  mediumZoom: true,         // 正文插图平滑点击放大灯箱
+  imageLightbox: true,      // 正文插图高清交互灯箱（向下兼容 mediumZoom）
   readingMetrics: true,     // 阅读认知指标（字数与耗时估算）
   readingProgressBar: true, // 页面顶部流光阅读进度条
   linkPreview: true,        // 站内内链卡片悬浮即时预览

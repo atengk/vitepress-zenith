@@ -28,7 +28,7 @@ features:
     details: 支持一键切换 npm / pnpm / yarn / bun，全站所有页面自动同步偏好，跨标签页即时广播。
   - icon: 📐
     title: 全能富媒体与可视化
-    details: 原生支持 LaTeX 数学公式、Mermaid 架构时序图、Markmap 交互思维导图与 Medium-zoom 图片灯箱。
+    details: 原生支持 LaTeX 数学公式、Mermaid 架构时序图、Markmap 交互思维导图与高清交互图片灯箱。
   - icon: 🔍
     title: 零外部依赖离线全文检索
     details: 内置 Minisearch 本地离线引擎并深度优化中文分词与西方语言词干，多语言路由完全隔离。
