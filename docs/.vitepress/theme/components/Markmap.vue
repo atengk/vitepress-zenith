@@ -937,10 +937,7 @@ watch(() => [markdownText.value, isDark.value, currentPalette.value], () => {
   font-family: var(--vp-font-family-mono);
 }
 
-.markmap-card.is-dark :deep(.markmap-node > g > foreignObject div),
-.markmap-modal-overlay.is-dark :deep(.markmap-node > g > foreignObject div) {
-  color: #e2e8f0;
-}
+/* 深色模式 foreignObject 节点文本覆盖见末尾非 scoped <style>（html.dark 作用域），规避 SSG 水合丢失 .is-dark class */
 
 /* 全屏沉浸灯箱 */
 .markmap-modal-overlay {
@@ -1100,5 +1097,16 @@ watch(() => [markdownText.value, isDark.value, currentPalette.value], () => {
   to {
     opacity: 1;
   }
+}
+</style>
+
+<style>
+/*
+ * 非 scoped 深色模式覆盖：直接匹配 VitePress 内联脚本注入的 html.dark，
+ * 避免 SSG 水合阶段 .markmap-card 尚未挂载 .is-dark class 导致首屏节点文字对比度偏低。
+ */
+html.dark .markmap-card .markmap-node > g > foreignObject div,
+html.dark .markmap-modal-overlay .markmap-node > g > foreignObject div {
+  color: #e2e8f0;
 }
 </style>
