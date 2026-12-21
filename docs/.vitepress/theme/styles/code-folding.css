@@ -17,6 +17,46 @@
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   overflow: hidden;
   scroll-margin-top: 84px;
+  container-type: inline-size;
+  --vp-code-gutter-width: 32px;
+  --vp-code-line-pad: 56px;
+}
+
+.vp-doc .vp-code-card[data-line-digits="3"],
+.vp-code-dialog-body.vp-doc[data-line-digits="3"] {
+  --vp-code-gutter-width: 44px;
+  --vp-code-line-pad: 66px;
+}
+
+.vp-doc .vp-code-card[data-line-digits="4"],
+.vp-code-dialog-body.vp-doc[data-line-digits="4"] {
+  --vp-code-gutter-width: 52px;
+  --vp-code-line-pad: 74px;
+}
+
+.vp-doc .vp-code-card[data-line-digits="5"],
+.vp-code-dialog-body.vp-doc[data-line-digits="5"] {
+  --vp-code-gutter-width: 60px;
+  --vp-code-line-pad: 82px;
+}
+
+/* 折叠态底部柔和渐隐提示（滚动到底部自动淡出，不拦截鼠标事件） */
+.vp-doc .vp-code-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  background: linear-gradient(to bottom, transparent, var(--vp-code-block-bg));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 3;
+}
+
+html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card[data-collapsible="true"][data-expanded="false"][data-has-more-below="true"]::after {
+  opacity: 1;
 }
 
 html.dark .vp-doc .vp-code-card {
@@ -75,14 +115,100 @@ html[data-vp-code-enhance="off"] .vp-doc .vp-code-card > div[class*="language-"]
 }
 
 .vp-code-title {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--vp-font-family-mono);
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--vp-c-text-1);
-  white-space: nowrap;
+  overflow: hidden;
+}
+
+.vp-code-title-dir {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+  font-weight: 400;
+  color: var(--vp-c-text-3);
+}
+
+.vp-code-title-sep {
+  flex-shrink: 0;
+  margin: 0 1px;
+  font-weight: 400;
+  color: var(--vp-c-text-3);
+}
+
+.vp-code-title-file {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.vp-code-title-btn {
+  padding: 2px 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.vp-code-title-btn:hover {
+  background-color: var(--vp-c-bg-mute);
+  border-color: var(--vp-c-divider);
+}
+
+.vp-code-title-btn:hover .vp-code-title-dir,
+.vp-code-title-btn:hover .vp-code-title-sep {
+  color: var(--vp-c-text-2);
+}
+
+.vp-code-title-btn:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 1px;
+}
+
+.vp-code-path-icons {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 5px;
+  color: var(--vp-c-text-3);
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.vp-code-title-btn:hover .vp-code-path-icons,
+.vp-code-title-btn:focus-visible .vp-code-path-icons,
+.vp-code-title-btn.is-copied .vp-code-path-icons {
+  opacity: 1;
+}
+
+.vp-code-title-btn .vp-code-path-icon-check {
+  display: none;
+}
+
+.vp-code-title-btn.is-copied .vp-code-path-icon-copy {
+  display: none;
+}
+
+.vp-code-title-btn.is-copied .vp-code-path-icon-check {
+  display: block;
+  color: #10b981;
+}
+
+.vp-code-title-btn.is-copied .vp-code-title-file {
+  color: #10b981;
 }
 
 .vp-code-lang {
@@ -123,6 +249,33 @@ html[data-vp-code-enhance="off"] .vp-doc .vp-code-card > div[class*="language-"]
   line-height: 1.4;
   color: var(--vp-c-text-3);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+a.vp-code-action-btn {
+  text-decoration: none;
+}
+
+/* 卡片宽度偏窄时（如双侧栏桌面正文或窄屏）：收起按钮文字标签，优先保留完整文件名与关键操作 */
+@container (max-width: 580px) {
+  .vp-code-btn-label {
+    display: none;
+  }
+
+  .vp-code-action-btn {
+    padding: 0 6px;
+  }
+}
+
+@container (max-width: 440px) {
+  .vp-code-title-dir,
+  .vp-code-title-sep {
+    display: none;
+  }
+
+  .vp-code-lines {
+    display: none;
+  }
 }
 
 .vp-code-actions {
@@ -248,7 +401,8 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
 }
 
 @media screen and (min-width: 640px) {
-  html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card[data-expanded="false"] > div[class*="language-"] {
+  /* data-collapsible="false" 表示溢出低于死区容差（约 5 行），解除限高直接自然展开 */
+  html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card[data-expanded="false"]:not([data-collapsible="false"]) > div[class*="language-"] {
     max-height: 560px;
     overflow-y: auto !important;
     scroll-behavior: smooth;
@@ -323,14 +477,14 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
   font-variant-numeric: tabular-nums;
 }
 
-/* 每一行统一左留白 56px（32px 行号槽 + 24px 间距），消除 VitePress 原生 .diff/.highlighted 负边距冲突 */
+/* 每一行统一左留白 --vp-code-line-pad（行号槽宽 + 间距），消除 VitePress 原生 .diff/.highlighted 负边距冲突 */
 html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="language-"].line-numbers-mode pre code > .line,
 .vp-code-dialog-body.vp-doc > div[class*="language-"].line-numbers-mode pre code > .line {
   position: relative;
   display: block;
   width: 100%;
   margin: 0 !important;
-  padding: 0 24px 0 56px !important;
+  padding: 0 24px 0 var(--vp-code-line-pad, 56px) !important;
   min-height: 24px;
   line-height: 24px !important;
   counter-increment: vp-code-line;
@@ -346,10 +500,10 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
   top: auto;
   display: inline-block;
   box-sizing: border-box;
-  width: 32px;
+  width: var(--vp-code-gutter-width, 32px);
   height: 24px;
-  margin-left: -56px;
-  margin-right: 24px;
+  margin-left: calc(var(--vp-code-line-pad, 56px) * -1);
+  margin-right: calc(var(--vp-code-line-pad, 56px) - var(--vp-code-gutter-width, 32px));
   border-right: 1px solid var(--vp-code-block-divider-color);
   background-color: var(--vp-code-block-bg);
   text-align: center;
@@ -375,7 +529,7 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
 .vp-code-dialog-body.vp-doc > div[class*="language-"].line-numbers-mode pre code > .line.diff.add::after {
   content: '+';
   position: absolute;
-  left: 40px;
+  left: calc(var(--vp-code-gutter-width, 32px) + 8px);
   top: 0;
   line-height: 24px;
   color: var(--vp-code-line-diff-add-symbol-color);
@@ -387,7 +541,7 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
 .vp-code-dialog-body.vp-doc > div[class*="language-"].line-numbers-mode pre code > .line.diff.remove::after {
   content: '-';
   position: absolute;
-  left: 40px;
+  left: calc(var(--vp-code-gutter-width, 32px) + 8px);
   top: 0;
   line-height: 24px;
   color: var(--vp-code-line-diff-remove-symbol-color);
@@ -424,7 +578,7 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
   top: 0;
   bottom: 0;
   left: 0;
-  width: 32px;
+  width: var(--vp-code-gutter-width, 32px);
   border-right: 1px solid var(--vp-code-block-divider-color);
   pointer-events: none;
   z-index: 1;
@@ -445,7 +599,7 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
   position: relative;
   display: block;
   counter-increment: vp-code-line;
-  padding: 0 24px 0 56px !important;
+  padding: 0 24px 0 var(--vp-code-line-pad, 56px) !important;
   margin: 0 !important;
   width: 100% !important;
   min-height: 24px;
@@ -461,7 +615,7 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card > div[class*="langu
   position: absolute;
   left: 0;
   top: 0;
-  width: 31px;
+  width: calc(var(--vp-code-gutter-width, 32px) - 1px);
   height: 24px;
   margin: 0;
   border-right: none;
@@ -529,14 +683,20 @@ html.dark dialog.vp-code-dialog {
 }
 
 .vp-code-dialog-title {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--vp-font-family-mono);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--vp-c-text-1);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+a.vp-code-dialog-btn {
+  text-decoration: none;
 }
 
 .vp-code-dialog-lang {
@@ -627,6 +787,8 @@ html.dark dialog.vp-code-dialog {
   padding: 0 !important;
   scrollbar-width: thin;
   scrollbar-color: var(--vp-c-divider) transparent;
+  --vp-code-gutter-width: 32px;
+  --vp-code-line-pad: 56px;
 }
 
 .vp-code-dialog-body.vp-doc > div[class*="language-"] {
