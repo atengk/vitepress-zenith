@@ -256,19 +256,33 @@ function zoomModalOut() {
 }
 
 /**
+ * 安全销毁内联 Markmap 实例与 ResizeObserver，防止脱离 DOM 后触发 d3-zoom SVGLength 报错
+ */
+function destroyInline() {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+  if (inlineInstance) {
+    inlineInstance.destroy()
+    inlineInstance = null
+  }
+}
+
+/**
  * 切换导图 / 源码视图
  */
 async function toggleViewMode(mode: 'map' | 'source') {
-  viewMode.value = mode
-  if (mode === 'map') {
-    await nextTick()
-    if (inlineInstance) {
-      inlineInstance.destroy()
-      inlineInstance = null
-    }
-    await renderInline()
-    bindInlineResizeObserver()
+  if (mode === 'source') {
+    destroyInline()
+    viewMode.value = 'source'
+    return
   }
+  viewMode.value = 'map'
+  await nextTick()
+  if (!svgRef.value?.isConnected) return
+  await renderInline()
+  bindInlineResizeObserver()
 }
 
 /**
@@ -474,10 +488,10 @@ function bindInlineResizeObserver() {
     let lastH = 0
     resizeObserver = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect
-      if (!rect) return
+      if (!rect || !svgRef.value?.isConnected) return
       const w = Math.round(rect.width)
       const h = Math.round(rect.height)
-      if (w === lastW && h === lastH) return
+      if (w <= 0 || h <= 0 || (w === lastW && h === lastH)) return
       lastW = w
       lastH = h
       inlineInstance?.fit()
@@ -493,17 +507,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (resetCopyTimer) clearTimeout(resetCopyTimer)
-  if (resizeObserver) {
-    resizeObserver.disconnect()
-    resizeObserver = null
-  }
+  destroyInline()
   if (modalResizeObserver) {
     modalResizeObserver.disconnect()
     modalResizeObserver = null
-  }
-  if (inlineInstance) {
-    inlineInstance.destroy()
-    inlineInstance = null
   }
   if (modalInstance) {
     modalInstance.destroy()
