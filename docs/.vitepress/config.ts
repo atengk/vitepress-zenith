@@ -326,12 +326,27 @@ export default withPwa(defineConfig({
         }
         const rendered = defaultFence(tokens, idx, options, env, self)
 
+        // 对纯文本/Markdown 长文本块默认启用软换行（自动跳过含 ASCII 框线/目录树的块，防折行破坏结构）
+        const autoWrapLangs = new Set(['text', 'plaintext', 'txt', 'markdown', 'md', 'log'])
+        const hasAsciiTree = /[├└│─┌┐┘═╔╚╗╝]/.test(token.content)
+        const forceNoWrap = /\bnowrap\b/i.test(token.info)
+        const forceWrap = /\bwrap\b/i.test(token.info)
+        const shouldAutoWrap = forceWrap || (autoWrapLangs.has(lang) && !hasAsciiTree && !forceNoWrap)
+
+        let output = rendered
+        if (shouldAutoWrap) {
+          output = output.replace(
+            /(<div\s+class="language-[^"]*)/,
+            '$1 vp-code-wrap'
+          )
+        }
+
         // 修复 VitePress 内置 lineNumberPlugin 在结合 Twoslash 时因误用 rawCode.indexOf("</code>") 导致行号在第一个悬浮弹窗处提前截断的缺陷
-        const wrapperIdx = rendered.indexOf('<div class="line-numbers-wrapper"')
+        const wrapperIdx = output.indexOf('<div class="line-numbers-wrapper"')
         if (wrapperIdx !== -1) {
           const matchStartLineNumber = token.info.match(/=(\d+)/)
           const startLineNumber = matchStartLineNumber ? parseInt(matchStartLineNumber[1], 10) : 1
-          const codeBeforeWrapper = rendered.slice(0, wrapperIdx)
+          const codeBeforeWrapper = output.slice(0, wrapperIdx)
           // 排除 Twoslash 悬浮提示框 (<template v-slot:popper>...</template>) 内部包含的独立高亮代码行，仅统计主干代码行数
           const cleanCode = codeBeforeWrapper
             .replace(/<template\s+(?:v-slot:popper|#popper)[\s\S]*?<\/template>/g, '')
@@ -345,13 +360,13 @@ export default withPwa(defineConfig({
             (_, i) => `<span class="line-number">${i + startLineNumber}</span><br>`
           ).join('')
 
-          return rendered.replace(
+          return output.replace(
             /<div class="line-numbers-wrapper"[^>]*>[\s\S]*?<\/div>/,
             `<div class="line-numbers-wrapper" aria-hidden="true">${lineNumbersCode}</div>`
           )
         }
 
-        return rendered
+        return output
       }
     },
   },
