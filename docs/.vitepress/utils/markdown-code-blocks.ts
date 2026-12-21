@@ -232,12 +232,22 @@ function resolveSnippetMeta(
   }
 
   let stat: fs.Stats
+  let realRoot: string
+  let realSrc: string
   try {
-    stat = fs.statSync(resolvedSrc)
+    realRoot = fs.realpathSync(resolvedRoot)
+    realSrc = fs.realpathSync(resolvedSrc)
+    stat = fs.statSync(realSrc)
   } catch {
     return null
   }
   if (!stat.isFile()) return null
+
+  // 二次校验符号链接解析后的真实路径，防止仓内软链接指向仓库外部导致越界读取或路径泄漏
+  const realRelative = path.relative(realRoot, realSrc)
+  if (!realRelative || realRelative.startsWith('..') || path.isAbsolute(realRelative)) {
+    return null
+  }
 
   const relPath = relativeRaw.split(path.sep).join('/')
   let startLine = 1
@@ -506,7 +516,7 @@ export function enhanceMarkdownCodeBlocks(
       : ''
 
     const sourceLinkHtml = sourceUrl
-      ? `<a class="vp-code-action-btn vp-code-source-link" href="${safeSourceUrlAttr}" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看完整源码" title="${escapeHtmlAttr(`在 GitHub 查看完整源码（${copyablePath} ${lineRangeText || `L1–L${endLine}`}）`)}">${ICON_EXTERNAL}</a>`
+      ? `<a class="vp-code-action-btn vp-code-source-link" href="${safeSourceUrlAttr}" target="_blank" rel="noopener noreferrer" aria-label="在仓库查看完整源码" title="${escapeHtmlAttr(`在仓库查看完整源码（${copyablePath} ${lineRangeText || `L1–L${endLine}`}）`)}">${ICON_EXTERNAL}</a>`
       : ''
 
     const headerHtml =

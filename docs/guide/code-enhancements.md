@@ -234,7 +234,7 @@ export const httpClient = new HttpClient({
 })
 ```
 
-## 8. 开关与局部覆写
+## 8. 开关与可选源码切片元数据
 
 全站开关位于 `docs/.vitepress/config.ts` 的 `themeConfig.zenith.codeFolding`（默认 `true`，保留键名向下兼容）；单篇文档可通过 Frontmatter 实时关闭：
 
@@ -245,4 +245,25 @@ codeFolding: false
 ```
 
 关闭后将实时隐藏增强顶栏、解除 `560px` 限高约束并恢复 VitePress 原生简洁代码块样式。
+
+### 可选：`CodeBlockEnhanceOptions`（仓内 `<<<` 源码切片元数据）
+
+对于大量使用 VitePress `<<< @/...#<region>` 仓内代码切片的文档库，可在 `docs/.vitepress/config.ts` 中向 `enhanceMarkdownCodeBlocks(md, options)` 传入可选参数（默认关闭，零侵入）：
+
+```ts
+import path from 'node:path'
+import { enhanceMarkdownCodeBlocks } from './utils/markdown-code-blocks'
+
+enhanceMarkdownCodeBlocks(md, {
+  // 仓库根目录绝对路径：解析相对路径、反查 # region 真实行号（含软链接防越界校验）
+  repoRoot: path.resolve(__dirname, '../..'),
+  // 可选源码托管浏览地址：顶栏与全屏弹窗直达对应 #L<start>-L<end> 行
+  sourceRepoUrl: 'https://github.com/your-org/your-repo/blob/main',
+})
+```
+
+开启后将自动提供：
+- **真实行号与范围徽标**：反查 `# region` 真实 1-based 起始行号并注入 `Lxx–Lyy` 范围徽标（3–5 位行号自适应加宽槽宽）；
+- **路径左侧省略与一键复制**：长路径标题拆分为可左侧省略的目录前缀与永不截断的文件名，点击标题即可复制仓内相对路径；
+- **源码直达外链**：顶栏与全屏弹窗一键打开托管仓库对应行范围。
 

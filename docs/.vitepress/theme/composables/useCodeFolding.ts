@@ -194,15 +194,12 @@ function syncCardOverflow(card: HTMLElement, enhanceEnabled: boolean) {
     return
   }
 
-  // 直接以桌面端限高基线比较自然高度，避免在「限高 ↔ 取消限高」间反复切换触发 ResizeObserver 抖动
-  const isUnconstrained = isExpanded || card.dataset.collapsible === 'false'
-  const naturalHeight = block.scrollHeight
-  const verticalOverflow = isUnconstrained
-    ? naturalHeight - DESKTOP_MAX_COLLAPSED_HEIGHT
-    : block.scrollHeight - block.clientHeight
+  // 直接以桌面端限高基线比较自然高度，消除限高/展开态及横向滚动条占高造成的双向偏差
+  const verticalOverflow = block.scrollHeight - DESKTOP_MAX_COLLAPSED_HEIGHT
   const hasVerticalOverflow = verticalOverflow > 2
   const exceedsCollapseGrace = verticalOverflow > COLLAPSE_GRACE_PX
   const hasHorizontalOverflow = block.scrollWidth > block.clientWidth + 4
+  card.dataset.hasHscroll = hasHorizontalOverflow ? 'true' : 'false'
 
   // 仅当溢出明显超过死区容差（或用户已手动展开）时启用限高折叠与「展开」按钮
   const shouldCollapse = isDesktop && (exceedsCollapseGrace || isExpanded)

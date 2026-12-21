@@ -59,6 +59,11 @@ html:not([data-vp-code-enhance="off"]) .vp-doc .vp-code-card[data-collapsible="t
   opacity: 1;
 }
 
+/* 同时存在横向滚动条时，将底部渐隐遮罩抬高避让 6px 滚动条，避免滚动条被洗淡 */
+.vp-doc .vp-code-card[data-has-hscroll="true"]::after {
+  bottom: 6px;
+}
+
 html.dark .vp-doc .vp-code-card {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
 }
