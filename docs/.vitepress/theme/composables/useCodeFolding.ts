@@ -11,8 +11,42 @@ import { ref, onMounted, onUnmounted, watch, nextTick, type Ref } from 'vue'
 import { useRoute } from 'vitepress'
 
 const DESKTOP_MIN_WIDTH = 640
+const DESKTOP_MAX_COLLAPSED_HEIGHT = 560
 const FULLSCREEN_DESKTOP_LINE_THRESHOLD = 24
 const FULLSCREEN_MOBILE_LINE_THRESHOLD = 18
+/** 折叠死区容差：溢出低于约 5 行（120px）时直接自然展开，避免 25 行只多 1～2 行也要折起来 */
+const COLLAPSE_GRACE_PX = 120
+
+/**
+ * 写入剪贴板（含无 Clipboard API 场景的 execCommand 降级）
+ */
+async function copyText(text: string): Promise<boolean> {
+  if (typeof window === 'undefined') return false
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // 降级到传统 textarea 拷贝
+  }
+
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.contain = 'strict'
+  textarea.style.position = 'fixed'
+  textarea.style.left = '-9999px'
+  document.body.appendChild(textarea)
+  textarea.select()
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } finally {
+    document.body.removeChild(textarea)
+  }
+  return ok
+}
 
 /**
  * 图标：展开与收起（仅在切换态更新 svg 内容）
@@ -89,14 +123,16 @@ function countCodeLinesSafely(block: HTMLElement): number {
 }
 
 /**
- * 校验单个代码块行号完整性与起始行号 CSS 变量
+ * 校验单个代码块行号完整性与起始行号 CSS 变量（优先保留构建期注入的真实源码行号）
  */
-function syncLineNumbers(block: HTMLElement) {
+function syncLineNumbers(card: HTMLElement, block: HTMLElement) {
   const codeEl = block.querySelector<HTMLElement>('pre > code')
   const wrapper = block.querySelector<HTMLElement>(':scope > .line-numbers-wrapper')
   const lineNumberNodes = wrapper ? wrapper.querySelectorAll('.line-number') : null
+  const datasetStart = Number(card.dataset.lineStart || 0)
   const firstNumText = lineNumberNodes?.[0]?.textContent
-  const startNum = firstNumText && !Number.isNaN(Number(firstNumText)) ? Number(firstNumText) : 1
+  const wrapperStart = firstNumText && !Number.isNaN(Number(firstNumText)) ? Number(firstNumText) : 1
+  const startNum = datasetStart > 0 ? datasetStart : wrapperStart
 
   if (codeEl && startNum !== 1) {
     codeEl.style.setProperty('--vp-code-line-start', String(startNum - 1))
@@ -114,7 +150,21 @@ function syncLineNumbers(block: HTMLElement) {
 }
 
 /**
- * 根据实际渲染溢出与行数阈值更新「展开 / 全屏」按钮显隐及滚动容器键盘焦点
+ * 同步折叠态底部柔和渐隐提示（仅在限高折叠且未滚到底部时显示）
+ */
+function syncScrollHint(card: HTMLElement, block: HTMLElement) {
+  const isCollapsible = card.dataset.collapsible === 'true'
+  const isExpanded = card.dataset.expanded === 'true'
+  if (!isCollapsible || isExpanded) {
+    card.dataset.hasMoreBelow = 'false'
+    return
+  }
+  const hasMoreBelow = block.scrollHeight - block.scrollTop - block.clientHeight > 8
+  card.dataset.hasMoreBelow = hasMoreBelow ? 'true' : 'false'
+}
+
+/**
+ * 根据实际渲染溢出与死区容差更新「展开 / 全屏」按钮显隐、渐隐提示及滚动容器键盘焦点
  */
 function syncCardOverflow(card: HTMLElement, enhanceEnabled: boolean) {
   const block = card.querySelector<HTMLElement>(':scope > div[class*="language-"]')
@@ -122,6 +172,7 @@ function syncCardOverflow(card: HTMLElement, enhanceEnabled: boolean) {
 
   if (!enhanceEnabled) {
     block.removeAttribute('tabindex')
+    card.dataset.hasMoreBelow = 'false'
     return
   }
 
@@ -139,23 +190,48 @@ function syncCardOverflow(card: HTMLElement, enhanceEnabled: boolean) {
       const threshold = isDesktop ? FULLSCREEN_DESKTOP_LINE_THRESHOLD : FULLSCREEN_MOBILE_LINE_THRESHOLD
       fullscreenBtn.hidden = lines < threshold
     }
+    card.dataset.hasMoreBelow = 'false'
     return
   }
 
-  const hasVerticalOverflow = block.scrollHeight > block.clientHeight + 2
+  // 直接以桌面端限高基线比较自然高度，避免在「限高 ↔ 取消限高」间反复切换触发 ResizeObserver 抖动
+  const isUnconstrained = isExpanded || card.dataset.collapsible === 'false'
+  const naturalHeight = block.scrollHeight
+  const verticalOverflow = isUnconstrained
+    ? naturalHeight - DESKTOP_MAX_COLLAPSED_HEIGHT
+    : block.scrollHeight - block.clientHeight
+  const hasVerticalOverflow = verticalOverflow > 2
+  const exceedsCollapseGrace = verticalOverflow > COLLAPSE_GRACE_PX
   const hasHorizontalOverflow = block.scrollWidth > block.clientWidth + 4
 
+  // 仅当溢出明显超过死区容差（或用户已手动展开）时启用限高折叠与「展开」按钮
+  const shouldCollapse = isDesktop && (exceedsCollapseGrace || isExpanded)
+  const nextCollapsible = shouldCollapse ? 'true' : 'false'
+  if (card.dataset.collapsible !== nextCollapsible) {
+    card.dataset.collapsible = nextCollapsible
+  }
+
   if (expandBtn) {
-    expandBtn.hidden = !(isDesktop && (hasVerticalOverflow || isExpanded))
+    expandBtn.hidden = !shouldCollapse
   }
 
   if (fullscreenBtn) {
     const threshold = isDesktop ? FULLSCREEN_DESKTOP_LINE_THRESHOLD : FULLSCREEN_MOBILE_LINE_THRESHOLD
-    fullscreenBtn.hidden = !(hasVerticalOverflow || hasHorizontalOverflow || isExpanded || lines >= threshold)
+    fullscreenBtn.hidden = !(
+      exceedsCollapseGrace ||
+      hasHorizontalOverflow ||
+      isExpanded ||
+      lines >= threshold
+    )
   }
 
+  // 同步折叠态底部渐隐遮罩
+  syncScrollHint(card, block)
+
   // 仅当容器存在实际滚动溢出时赋予键盘焦点，避免短代码块增加无效 Tab 焦点
-  if (hasVerticalOverflow || hasHorizontalOverflow) {
+  const isActuallyScrollable =
+    (shouldCollapse && !isExpanded && hasVerticalOverflow) || hasHorizontalOverflow
+  if (isActuallyScrollable) {
     const labelBase = card.dataset.title || card.dataset.langLabel || '代码块'
     block.setAttribute('tabindex', '0')
     block.setAttribute('role', 'region')
@@ -179,6 +255,23 @@ export function useCodeFolding(enabled?: Ref<boolean>) {
   let rafId: number | null = null
   let isSyncing = false
   const copyTimerMap = new WeakMap<HTMLButtonElement, ReturnType<typeof setTimeout>>()
+  const boundScrollBlocks = new WeakSet<HTMLElement>()
+
+  /**
+   * 给可滚动代码容器绑定轻量被动 scroll 监听，实时更新底部渐隐提示
+   */
+  const bindScrollListener = (card: HTMLElement, block: HTMLElement) => {
+    if (boundScrollBlocks.has(block)) return
+    boundScrollBlocks.add(block)
+    block.addEventListener(
+      'scroll',
+      () => {
+        if (!isEnabled.value) return
+        syncScrollHint(card, block)
+      },
+      { passive: true }
+    )
+  }
 
   /**
    * 将开关状态实时同步至根元素 data 属性，驱动 CSS 无闪烁响应全局与单页 Frontmatter 覆盖
@@ -202,9 +295,10 @@ export function useCodeFolding(enabled?: Ref<boolean>) {
       cards.forEach((card) => {
         const block = card.querySelector<HTMLElement>(':scope > div[class*="language-"]')
         if (!block) return
-        syncLineNumbers(block)
+        syncLineNumbers(card, block)
         syncWrapButton(card, block)
         syncExpandButton(card)
+        bindScrollListener(card, block)
         syncCardOverflow(card, isEnabled.value)
         if (isEnabled.value) {
           resizeObserver?.observe(block)
@@ -234,6 +328,33 @@ export function useCodeFolding(enabled?: Ref<boolean>) {
     if (!isEnabled.value) return
     const target = event.target as HTMLElement | null
     if (!target) return
+
+    // 0. 点击标题一键复制仓内相对路径（方便 IDE Ctrl+P / 终端直达）
+    const copyPathBtn = target.closest<HTMLButtonElement>('[data-vp-code-copy-path]')
+    if (copyPathBtn) {
+      const sourcePath = copyPathBtn.dataset.vpCodeCopyPath
+      if (sourcePath) {
+        event.preventDefault()
+        void copyText(sourcePath).then((ok) => {
+          if (!ok) return
+          copyPathBtn.classList.add('is-copied')
+          const copiedLabel = `已复制路径：${sourcePath}`
+          copyPathBtn.setAttribute('title', copiedLabel)
+          copyPathBtn.setAttribute('aria-label', copiedLabel)
+          const prevTimer = copyTimerMap.get(copyPathBtn)
+          if (prevTimer) clearTimeout(prevTimer)
+          const timer = setTimeout(() => {
+            copyPathBtn.classList.remove('is-copied')
+            const originLabel = `点击复制路径：${sourcePath}`
+            copyPathBtn.setAttribute('title', originLabel)
+            copyPathBtn.setAttribute('aria-label', originLabel)
+            copyTimerMap.delete(copyPathBtn)
+          }, 1800)
+          copyTimerMap.set(copyPathBtn, timer)
+        })
+      }
+      return
+    }
 
     // 1. 软换行切换（仅作用于当前代码块，不全局污染）
     const wrapBtn = target.closest<HTMLButtonElement>('[data-vp-code-wrap]')

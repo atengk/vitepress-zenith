@@ -7,7 +7,7 @@
 -->
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vitepress'
 
 const route = useRoute()
@@ -15,14 +15,31 @@ const route = useRoute()
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const bodyRef = ref<HTMLDivElement | null>(null)
 const dialogTitle = ref('')
+const dialogSourcePath = ref('')
+const dialogSourceUrl = ref('')
 const dialogLang = ref('')
 const dialogLines = ref('')
+const dialogLineDigits = ref('2')
 const isWrapped = ref(false)
 const isCopied = ref(false)
+const isPathCopied = ref(false)
 
 let pressedOutside = false
 let copyTimer: ReturnType<typeof setTimeout> | null = null
+let pathCopyTimer: ReturnType<typeof setTimeout> | null = null
 let activeBlockClass = ''
+
+/**
+ * 将标题拆分为「可左侧省略的目录前缀」与「永不截断的文件名」
+ */
+const dialogTitleParts = computed(() => {
+  const raw = dialogTitle.value.trim()
+  if (!raw || !raw.includes('/') || /^https?:\/\//i.test(raw) || raw.endsWith('/')) {
+    return { dir: '', file: raw }
+  }
+  const idx = raw.lastIndexOf('/')
+  return { dir: raw.slice(0, idx), file: raw.slice(idx + 1) }
+})
 
 /**
  * 判断指针事件是否落在 dialog 矩形外部（供不支持 closedby 的浏览器降级使用）
@@ -110,6 +127,20 @@ async function handleCopy() {
 }
 
 /**
+ * 复制仓内相对路径，方便本地 IDE 快速跳转
+ */
+async function handleCopyPath() {
+  if (!dialogSourcePath.value) return
+  const ok = await copyText(dialogSourcePath.value)
+  if (!ok) return
+  isPathCopied.value = true
+  if (pathCopyTimer) clearTimeout(pathCopyTimer)
+  pathCopyTimer = setTimeout(() => {
+    isPathCopied.value = false
+  }, 1800)
+}
+
+/**
  * 打开指定代码卡片的原生全屏 <dialog>
  */
 function openFullscreenCode(card: HTMLElement) {
@@ -120,11 +151,16 @@ function openFullscreenCode(card: HTMLElement) {
   if (!dialog || !body || !sourceBlock) return
 
   dialogTitle.value = card.dataset.title || ''
+  dialogSourcePath.value = card.dataset.sourcePath || ''
+  dialogSourceUrl.value = card.dataset.sourceUrl || ''
   dialogLang.value = card.dataset.langLabel || (card.dataset.lang || 'CODE').toUpperCase()
   const lines = card.dataset.lines || ''
-  dialogLines.value = lines ? `${lines} 行` : ''
+  const lineRange = card.dataset.lineRange || ''
+  dialogLines.value = lineRange ? `${lineRange} · ${lines} 行` : (lines ? `${lines} 行` : '')
+  dialogLineDigits.value = card.dataset.lineDigits || '2'
   isWrapped.value = sourceBlock.classList.contains('vp-code-wrap')
   isCopied.value = false
+  isPathCopied.value = false
   activeBlockClass = sourceBlock.className
 
   const cloned = sourceBlock.cloneNode(true) as HTMLElement
@@ -138,14 +174,17 @@ function openFullscreenCode(card: HTMLElement) {
   cloned.querySelectorAll('template, .v-popper__popper').forEach((el) => el.remove())
   cloned.removeAttribute('tabindex')
 
-  // 同步起始行号变量至弹窗内克隆节点
+  // 优先从卡片 dataset 同步真实起始行号变量至弹窗内克隆节点
+  const datasetStart = Number(card.dataset.lineStart || 0)
   const firstNumText = cloned.querySelector('.line-numbers-wrapper .line-number')?.textContent
-  const startNum = firstNumText && !Number.isNaN(Number(firstNumText)) ? Number(firstNumText) : 1
+  const wrapperStart = firstNumText && !Number.isNaN(Number(firstNumText)) ? Number(firstNumText) : 1
+  const startNum = datasetStart > 0 ? datasetStart : wrapperStart
   const codeEl = cloned.querySelector<HTMLElement>('pre > code')
   if (codeEl && startNum !== 1) {
     codeEl.style.setProperty('--vp-code-line-start', String(startNum - 1))
   }
 
+  body.dataset.lineDigits = dialogLineDigits.value
   body.replaceChildren(cloned)
   body.scrollTop = 0
   body.scrollLeft = 0
@@ -179,7 +218,12 @@ function handleDialogClose() {
     clearTimeout(copyTimer)
     copyTimer = null
   }
+  if (pathCopyTimer) {
+    clearTimeout(pathCopyTimer)
+    pathCopyTimer = null
+  }
   isCopied.value = false
+  isPathCopied.value = false
   bodyRef.value?.replaceChildren()
 }
 
@@ -217,6 +261,10 @@ onUnmounted(() => {
     clearTimeout(copyTimer)
     copyTimer = null
   }
+  if (pathCopyTimer) {
+    clearTimeout(pathCopyTimer)
+    pathCopyTimer = null
+  }
 })
 </script>
 
@@ -232,7 +280,30 @@ onUnmounted(() => {
   >
     <div class="vp-code-dialog-header">
       <div class="vp-code-dialog-heading">
-        <span v-if="dialogTitle" id="vp-code-dialog-title" class="vp-code-dialog-title">{{ dialogTitle }}</span>
+        <button
+          v-if="dialogTitle && dialogSourcePath"
+          id="vp-code-dialog-title"
+          type="button"
+          class="vp-code-dialog-title vp-code-title-btn"
+          :class="{ 'is-copied': isPathCopied }"
+          :title="isPathCopied ? `已复制路径：${dialogSourcePath}` : `点击复制路径：${dialogSourcePath}`"
+          :aria-label="isPathCopied ? `已复制路径：${dialogSourcePath}` : `点击复制路径：${dialogSourcePath}`"
+          @click="handleCopyPath"
+        >
+          <span v-if="dialogTitleParts.dir" class="vp-code-title-dir"><bdi>{{ dialogTitleParts.dir }}</bdi></span>
+          <span v-if="dialogTitleParts.dir" class="vp-code-title-sep">/</span>
+          <span class="vp-code-title-file">{{ dialogTitleParts.file }}</span>
+        </button>
+        <span
+          v-else-if="dialogTitle"
+          id="vp-code-dialog-title"
+          class="vp-code-dialog-title"
+          :title="dialogTitle"
+        >
+          <span v-if="dialogTitleParts.dir" class="vp-code-title-dir"><bdi>{{ dialogTitleParts.dir }}</bdi></span>
+          <span v-if="dialogTitleParts.dir" class="vp-code-title-sep">/</span>
+          <span class="vp-code-title-file">{{ dialogTitleParts.file }}</span>
+        </span>
         <span
           :id="dialogTitle ? undefined : 'vp-code-dialog-title'"
           class="vp-code-dialog-lang"
@@ -241,6 +312,23 @@ onUnmounted(() => {
       </div>
 
       <div class="vp-code-dialog-actions">
+        <a
+          v-if="dialogSourceUrl"
+          class="vp-code-dialog-btn"
+          :href="dialogSourceUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="在 GitHub 查看完整源码"
+          :title="`在 GitHub 查看完整源码（${dialogSourcePath}）`"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6" />
+            <path d="M10 14 21 3" />
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          </svg>
+          <span class="vp-code-dialog-btn-label">源码</span>
+        </a>
+
         <button
           type="button"
           class="vp-code-dialog-btn"
