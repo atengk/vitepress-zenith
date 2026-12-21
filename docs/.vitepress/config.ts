@@ -10,6 +10,7 @@ import UnoCSS from 'unocss/vite'
 import { transformerTwoslash } from '@shikijs/vitepress-twoslash'
 import { getAutoSidebar } from './utils/sidebar'
 import { enhanceMarkdownTables } from './utils/markdown-tables'
+import { enhanceMarkdownCodeBlocks } from './utils/markdown-code-blocks'
 
 const base = process.env.BASE_PATH || (process.env.CI ? '/vitepress-zenith/' : '/')
 
@@ -36,7 +37,7 @@ const zenithConfig = {
   readingProgressBar: true, // 页面顶部流光阅读进度条 (<ReadingProgressBar>)：默认开启
   linkPreview: true,        // 站内内链卡片悬浮预览 (<VpLinkPreview>)：默认开启
   keyboardShortcuts: true,  // 全键盘极客导航与速查浮层 (<VpShortcutsModal>)：默认开启
-  codeFolding: true,        // 超长代码块自适应高度约束与极客内滚动：默认开启
+  codeFolding: true,        // 增强代码块容器（卡片顶栏、560px 限高滚动、软换行、展开全高与全屏弹窗，保留旧键名向下兼容）：默认开启
   zenMode: true,            // 沉浸式专注阅读模式（Alt+Z / Alt+F / 顶部感应胶囊）：默认开启
 }
 
@@ -312,64 +313,7 @@ export default withPwa(defineConfig({
     ],
     config(md) {
       enhanceMarkdownTables(md)
-      const defaultFence = md.renderer.rules.fence!
-      md.renderer.rules.fence = (tokens, idx, options, env, self) => {
-        const token = tokens[idx]
-        const lang = token.info.trim().split(/\s+/)[0]
-        if (lang === 'mermaid') {
-          const key = `mermaid-${idx}`
-          const code = encodeURIComponent(token.content)
-          return `<Mermaid id="${key}" code="${code}" />\n`
-        }
-        if (lang === 'markmap') {
-          const key = `markmap-${idx}`
-          const code = encodeURIComponent(token.content)
-          return `<Markmap id="${key}" code="${code}" />\n`
-        }
-        const rendered = defaultFence(tokens, idx, options, env, self)
-
-        // 对纯文本/Markdown 长文本块默认启用软换行（自动跳过含 ASCII 框线/目录树的块，防折行破坏结构）
-        const autoWrapLangs = new Set(['text', 'plaintext', 'txt', 'markdown', 'md', 'log'])
-        const hasAsciiTree = /[├└│─┌┐┘═╔╚╗╝]/.test(token.content)
-        const forceNoWrap = /\bnowrap\b/i.test(token.info)
-        const forceWrap = /\bwrap\b/i.test(token.info)
-        const shouldAutoWrap = forceWrap || (autoWrapLangs.has(lang) && !hasAsciiTree && !forceNoWrap)
-
-        let output = rendered
-        if (shouldAutoWrap) {
-          output = output.replace(
-            /(<div\s+class="language-[^"]*)/,
-            '$1 vp-code-wrap'
-          )
-        }
-
-        // 修复 VitePress 内置 lineNumberPlugin 在结合 Twoslash 时因误用 rawCode.indexOf("</code>") 导致行号在第一个悬浮弹窗处提前截断的缺陷
-        const wrapperIdx = output.indexOf('<div class="line-numbers-wrapper"')
-        if (wrapperIdx !== -1) {
-          const matchStartLineNumber = token.info.match(/=(\d+)/)
-          const startLineNumber = matchStartLineNumber ? parseInt(matchStartLineNumber[1], 10) : 1
-          const codeBeforeWrapper = output.slice(0, wrapperIdx)
-          // 排除 Twoslash 悬浮提示框 (<template v-slot:popper>...</template>) 内部包含的独立高亮代码行，仅统计主干代码行数
-          const cleanCode = codeBeforeWrapper
-            .replace(/<template\s+(?:v-slot:popper|#popper)[\s\S]*?<\/template>/g, '')
-            .replace(/<span\s+class="[^"]*twoslash-floating[^"]*"[\s\S]*?<\/span>\s*<\/span>\s*<\/span>/g, '')
-          const lineMatches = cleanCode.match(/class="line(?:\s+[^"]*)?"/g)
-          const rawLines = token.content.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n').length
-          const lineCount = lineMatches ? lineMatches.length : rawLines
-
-          const lineNumbersCode = Array.from(
-            { length: lineCount },
-            (_, i) => `<span class="line-number">${i + startLineNumber}</span><br>`
-          ).join('')
-
-          return output.replace(
-            /<div class="line-numbers-wrapper"[^>]*>[\s\S]*?<\/div>/,
-            `<div class="line-numbers-wrapper" aria-hidden="true">${lineNumbersCode}</div>`
-          )
-        }
-
-        return output
-      }
+      enhanceMarkdownCodeBlocks(md)
     },
   },
 

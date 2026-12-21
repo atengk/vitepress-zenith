@@ -86,14 +86,19 @@ console.warn('警告：检测到使用了废弃的 API') // [!code warning]
 console.error('致命错误：数据库连接超时') // [!code error]
 ```
 
-## 6. 超长代码块自适应高度约束与极客内滚动 (Max-Height & Clean Scrollbars)
+## 6. 增强代码块容器：固定顶栏、限高滚动、展开全高与全屏查看
 
-对于大型配置文件、复杂类型定义或深度源码推演，Zenith 借鉴 **GitHub**、**Stripe** 与 **Tailwind CSS** 等顶级现代技术文档的优雅范式，彻底摒弃生硬的遮挡式遮罩与突兀胶囊，采用**最大舒适高度约束（560px）与极细品牌质感内滚动条**：
+对于大型配置文件、复杂类型定义或深度源码推演，Zenith 通过构建期 `markdown-it` 增强插件与原生 `<dialog>` 全屏弹窗，提供统一且零遮挡的现代代码块阅读体验：
 
-```ts twoslash
+- **独立标题栏与常驻操作区**：顶栏独立于滚动容器之外，无论纵向还是横向滚动，复制、软换行、展开全高与全屏按钮始终常驻可用；
+- **文件标题双语法兼容**：独立代码块同时支持 ```` ```ts [config.ts] ```` 与 ```` ```ts title="config.ts" ```` 两种写法渲染标题；在 `vp-code-group` 代码组内自动去重外边框与重复标题；
+- **智能软换行**：`text` / `plaintext` / `txt` / `markdown` / `md` / `log`（不含 ASCII 目录树/框线图）默认启用软换行，也支持在围栏元信息中显式添加 `wrap` 或 `nowrap` 覆盖；手动切换仅作用于当前代码块；
+- **自适应限高与双浏览模式**：桌面端默认保持 `560px` 舒适高度与极细内滚动条；实际内容溢出时自动显现**「展开 / 收起」**（收起时若顶部已滚出视口，平滑回滚防跳跃）与**「全屏」**按钮（基于原生 `<dialog>` 顶层渲染，支持独立软换行、复制与 `Esc` 关闭）；移动端默认自然展开无限高，长代码仍保留全屏查看入口。
+
+```ts twoslash title="server.config.ts"
 /**
  * 旗舰级文档站点全量配置范例
- * 演示超过 35 行代码块的自适应高度约束与极细顺畅内滚动条
+ * 演示固定顶栏、文件标题、自适应高度约束、原位展开全高与全屏查看弹窗
  */
 export interface ZenithServerConfig {
   /** 站点端口 */
@@ -132,7 +137,7 @@ export const serverConfig: ZenithServerConfig = {
     endpoint: 'https://s3.ap-northeast-1.amazonaws.com',
   },
   security: {
-    jwtSecret: 'super-secure-zenith-secret-key',
+    jwtSecret: 'YOUR_JWT_SECRET_PLACEHOLDER',
     tokenExpiresIn: 86400,
   },
 }
@@ -143,8 +148,101 @@ export function bootstrapServer(config: ZenithServerConfig) {
 }
 ```
 
-- **纯净阅读体验**：绝无半透明遮罩覆盖代码文字，绝无文字被拦腰截断，100% 保持技术代码的严谨与高可读性；
-- **自适应高度约束**：代码块最大高度设定为 `560px`（约 35 行代码），常规篇幅代码自然完全展现，超长代码自动启用顺滑纵向滚动；
-- **行号完美同步联动**：左侧行号与代码行始终保持绝对精确的纵向联动，滚动过程中丝滑对齐；
-- **右上角工具粘性常驻**：右上角一键复制代码按钮与语言标识采用 `sticky` 粘性定位，滚动到深层代码时依然常驻可用。
+## 7. 常规代码块与常规长代码块验证示例
+
+以下示例不启用 Twoslash，专门用于对照验证独立标题栏、横/纵向滚动粘性行号、软换行切换、原位展开全高以及全屏弹窗查看：
+
+### 7.1 常规短代码块（`[filename]` 标题语法）
+
+```ts [vite.config.ts]
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  base: '/',
+  server: {
+    port: 5173,
+    open: false,
+  },
+})
+```
+
+### 7.2 常规长代码块（非 Twoslash + 超长单行）
+
+```ts title="http-client.ts"
+export interface RequestOptions extends RequestInit {
+  /** 请求超时时间（毫秒），默认 10000ms，超时后会自动触发 AbortController 中断当前请求并抛出 TimeoutError */
+  timeout?: number
+  /** 基础服务地址前缀，例如 https://api.example.com/v2/resources/workspace/default */
+  baseUrl?: string
+  /** 失败重试次数，仅对网络错误与 502/503/504 等幂等临时故障生效 */
+  retries?: number
+}
+
+export class HttpClient {
+  private readonly baseUrl: string
+  private readonly defaultTimeout: number
+
+  constructor(options: { baseUrl?: string; timeout?: number } = {}) {
+    this.baseUrl = options.baseUrl ?? ''
+    this.defaultTimeout = options.timeout ?? 10_000
+  }
+
+  async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const controller = new AbortController()
+    const timeout = options.timeout ?? this.defaultTimeout
+    const timer = setTimeout(() => controller.abort(), timeout)
+    const targetUrl = `${options.baseUrl ?? this.baseUrl}${path}`
+
+    try {
+      const response = await fetch(targetUrl, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(options.headers ?? {}),
+        },
+      })
+
+      if (!response.ok) {
+        const message = await response.text().catch(() => response.statusText)
+        throw new Error(`HTTP ${response.status} ${response.statusText} (${targetUrl}): ${message}`)
+      }
+
+      return (await response.json()) as T
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  get<T>(path: string, options?: RequestOptions): Promise<T> {
+    return this.request<T>(path, { ...options, method: 'GET' })
+  }
+
+  post<T>(path: string, body: unknown, options?: RequestOptions): Promise<T> {
+    return this.request<T>(path, {
+      ...options,
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+}
+
+export const httpClient = new HttpClient({
+  baseUrl: 'https://api.example.com/v1',
+  timeout: 8000,
+})
+```
+
+## 8. 开关与局部覆写
+
+全站开关位于 `docs/.vitepress/config.ts` 的 `themeConfig.zenith.codeFolding`（默认 `true`，保留键名向下兼容）；单篇文档可通过 Frontmatter 实时关闭：
+
+```yaml
+---
+codeFolding: false
+---
+```
+
+关闭后将实时隐藏增强顶栏、解除 `560px` 限高约束并恢复 VitePress 原生简洁代码块样式。
 
