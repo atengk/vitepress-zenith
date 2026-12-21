@@ -951,31 +951,7 @@ watch(() => [isDark.value, currentPalette.value, decodedCode.value], () => {
   font-weight: 600;
 }
 
-/* 深色模式下决策菱形高对比适配（通过 .is-dark 显式作用域，规避 Vue scoped + :global + :deep 嵌套失效） */
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon) {
-  fill: #2e1f09 !important;
-  stroke: #f59e0b !important;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
-}
-
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon + .label text),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon + .label text),
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon ~ .label text),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon ~ .label text),
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon ~ .label tspan),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon ~ .label tspan),
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon ~ .label foreignObject),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon ~ .label foreignObject),
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon ~ .label foreignObject span),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon ~ .label foreignObject span),
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon ~ .label foreignObject p),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon ~ .label foreignObject p),
-.mermaid-card.is-dark :deep(.mermaid-svg-container .node polygon ~ .label foreignObject div),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .node polygon ~ .label foreignObject div) {
-  fill: #fef3c7 !important;
-  color: #fef3c7 !important;
-}
+/* 深色模式决策菱形与边标签覆盖见末尾非 scoped <style>（html.dark 作用域），避免 SSG 水合丢失 .is-dark class 及 Vue scoped + :global + :deep 嵌套失效 */
 
 /* 节点悬浮轻微提亮反馈（中性柔和投影，兼容全 4 套调色盘） */
 :deep(.mermaid-svg-container .node:hover rect) {
@@ -1020,19 +996,6 @@ watch(() => [isDark.value, currentPalette.value, decodedCode.value], () => {
   fill: var(--vp-c-text-1) !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-}
-
-.mermaid-card.is-dark :deep(.mermaid-svg-container .edgeLabel rect),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .edgeLabel rect) {
-  fill: #1e293b !important;
-  stroke: #475569 !important;
-}
-
-.mermaid-card.is-dark :deep(.mermaid-svg-container .edgeLabel text),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .edgeLabel text),
-.mermaid-card.is-dark :deep(.mermaid-svg-container .edgeLabel tspan),
-.mermaid-modal-overlay.is-dark :deep(.modal-canvas .edgeLabel tspan) {
-  fill: #f8fafc !important;
 }
 
 /* 兼容多行 foreignObject 文本居中 */
@@ -1296,5 +1259,49 @@ watch(() => [isDark.value, currentPalette.value, decodedCode.value], () => {
   to {
     opacity: 1;
   }
+}
+</style>
+
+<style>
+/*
+ * 非 scoped 深色模式覆盖：直接匹配 VitePress 内联脚本注入的 html.dark，
+ * 避免 SSG 水合阶段 .mermaid-card 尚未挂载 .is-dark class 导致首屏菱形闪烁/白底黑字。
+ */
+html.dark .mermaid-card .mermaid-svg-container .node polygon,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon {
+  fill: #2e1f09 !important;
+  stroke: #f59e0b !important;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+}
+
+html.dark .mermaid-card .mermaid-svg-container .node polygon + .label text,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon + .label text,
+html.dark .mermaid-card .mermaid-svg-container .node polygon ~ .label text,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon ~ .label text,
+html.dark .mermaid-card .mermaid-svg-container .node polygon ~ .label tspan,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon ~ .label tspan,
+html.dark .mermaid-card .mermaid-svg-container .node polygon ~ .label foreignObject,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon ~ .label foreignObject,
+html.dark .mermaid-card .mermaid-svg-container .node polygon ~ .label foreignObject span,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon ~ .label foreignObject span,
+html.dark .mermaid-card .mermaid-svg-container .node polygon ~ .label foreignObject p,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon ~ .label foreignObject p,
+html.dark .mermaid-card .mermaid-svg-container .node polygon ~ .label foreignObject div,
+html.dark .mermaid-modal-overlay .modal-canvas .node polygon ~ .label foreignObject div {
+  fill: #fef3c7 !important;
+  color: #fef3c7 !important;
+}
+
+html.dark .mermaid-card .mermaid-svg-container .edgeLabel rect,
+html.dark .mermaid-modal-overlay .modal-canvas .edgeLabel rect {
+  fill: #1e293b !important;
+  stroke: #475569 !important;
+}
+
+html.dark .mermaid-card .mermaid-svg-container .edgeLabel text,
+html.dark .mermaid-modal-overlay .modal-canvas .edgeLabel text,
+html.dark .mermaid-card .mermaid-svg-container .edgeLabel tspan,
+html.dark .mermaid-modal-overlay .modal-canvas .edgeLabel tspan {
+  fill: #f8fafc !important;
 }
 </style>

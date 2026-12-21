@@ -100,7 +100,7 @@ head: [
 传统网页直接打印通常存在排版凌乱、多余导航悬浮遮挡、背景暗黑消耗油墨、表格被生硬断页横切等通病。Zenith 在底层构建了专门的 `@media print` 样式体系（`docs/.vitepress/theme/styles/print.css`）。
 
 ### 1. 全局辅助元素深度净化
-当按下 <kbd>Ctrl+P</kbd>（Mac: <kbd>Cmd+P</kbd>）或点击文档标题下方的**「打印」**按钮时，以下元素自动完全隐去：
+当按下 <kbd>Ctrl+P</kbd>（Mac: <kbd>Cmd+P</kbd>）或点击文档标题下方的「**打印**」按钮时，以下元素自动完全隐去：
 - 顶部导航栏 (`.VPNav`) 与阅读进度条；
 - 左侧目录边栏 (`.VPSidebar`) 与右侧大纲导读 (`.VPDocAside`)；
 - 沉浸专注模式悬浮钮、反馈组件、底部上下篇翻页按钮；

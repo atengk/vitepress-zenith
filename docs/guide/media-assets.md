@@ -47,7 +47,7 @@ VitePress Zenith 底层深度融合了 Vite 的现代化静态资产流水线与
   <p style="font-size: 13px; color: var(--vp-c-text-2); margin-top: 8px;">👆 点击上方图片体验自研高清交互图片灯箱</p>
 </div>
 
-> [!TIP] **正文插图高清交互灯箱 (Interactive Image Lightbox)**
+> [!TIP] 正文插图高清交互灯箱 (Interactive Image Lightbox)
 > Zenith 默认开启了 `imageLightbox` 开关（同时向下兼容旧 `mediumZoom` 配置）。正文中无论使用相对路径还是网络图，**点击图片均可进入高清灯箱**，支持 1:1 原始像素切换（`0` 键或双击）、鼠标锚点滚轮无级缩放（25%~500%）、拖拽平移、90° 旋转、同页画廊左右切图、复制高清 PNG 及下载原图；按下 <kbd>ESC</kbd> 或点击空白处即可退出。若某些小图标不希望被放大，只需使用 HTML 标签并添加 `class="no-zoom"`（小于 40px 或双边小于 64px 的微图亦会自动排除）。
 
 ---
@@ -214,9 +214,9 @@ Zenith 已在全局底层对正文所有原生 `<video>` 注入了自适应 12px
 
 ## 4. 最佳实践总结与避坑要点
 
-> [!CAUTION] **防范 Git 仓库体积膨胀**
+> [!CAUTION] 防范 Git 仓库体积膨胀
 > - **严禁将未压缩的庞大视频（如 >50MB 录屏）直接放入源码仓库**；持续提交大文件会导致 `git clone` 极度缓慢，极易触发 Git LFS 配额或代码托管平台限制；
 > - 推荐使用 [HandBrake](https://handbrake.fr/) 等开源转码工具将演示录屏压缩为 H.264/WebM 格式，或优先将视频托管至 Bilibili、YouTube 或企业私有 OSS/S3 对象存储中。
 
-> [!TIP] **图片压缩建议**
+> [!TIP] 图片压缩建议
 > 对于文档插图，推荐优先采用现代 **WebP** 或矢量 **SVG** 格式；对于截图标注图，单张体积建议控制在 500KB 以内，以保障移动端与弱网环境下的极速秒开体验。
