@@ -349,6 +349,13 @@ export default withPwa(defineConfig({
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/atengk/vitepress-zenith' },
+      {
+        icon: {
+          svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.3 2.8a1 1 0 0 1 1.4 0l8 7.6a1 1 0 0 1-1.4 1.44L19 11.55V19a2 2 0 0 1-2 2h-3v-5.5a2 2 0 0 0-4 0V21H7a2 2 0 0 1-2-2v-7.45l-.3.29a1 1 0 0 1-1.4-1.44l8-7.6Z"/></svg>',
+        },
+        link: 'https://atengk.github.io/',
+        ariaLabel: '个人主页',
+      },
     ],
 
     // Giscus 评论系统配置（基于 GitHub Discussions 零运维讨论区）
